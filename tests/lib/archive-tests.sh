@@ -48,7 +48,7 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 	cmp "${FIXTURE}/dist/Grovekeeper-9.8.7.zip" "${FIXTURE}/dist/Grovekeeper.zip"
 	[[ "$(find "${FIXTURE}/dist" -mindepth 1 | wc -l)" -eq 2 ]]
 	verify_archive "${FIXTURE}/dist/Grovekeeper.zip" Grovekeeper/Grovekeeper.toc Grovekeeper/LICENSE \
-		Grovekeeper/PRIVACY.md Grovekeeper/README.md Grovekeeper/Codec.lua Grovekeeper/Market.lua \
+		Grovekeeper/Codec.lua Grovekeeper/Market.lua \
 		Grovekeeper/Scanner.lua Grovekeeper/UI.lua Grovekeeper/Grovekeeper.lua
 }
 

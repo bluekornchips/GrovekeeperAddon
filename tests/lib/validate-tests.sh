@@ -3,12 +3,12 @@
 # shellcheck source=tests/test-helper.sh
 source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 
-@test "list_addon_files:: lists the TOC, docs, and loaded files" {
+@test "list_addon_files:: lists the TOC, license, and loaded files" {
 	printf '## Title: x\r\n# note\r\n\r\n  A.lua \r\n' >"${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run list_addon_files "${FIXTURE}"
 	((status == 0))
-	[[ "${lines[*]}" == "Grovekeeper.toc LICENSE PRIVACY.md README.md A.lua" ]]
+	[[ "${lines[*]}" == "Grovekeeper.toc LICENSE A.lua" ]]
 }
 
 @test "validate_toc:: accepts the shipped TOC" {

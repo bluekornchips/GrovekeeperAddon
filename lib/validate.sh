@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 REQUIRED_TOC_HEADERS=(Interface Title Notes Author Version SavedVariables X-License)
-ADDON_DOC_FILES=(LICENSE PRIVACY.md README.md)
 
 FORBIDDEN_APIS=(
 	UnitName UnitFullName UnitNameUnmodified UnitNameFromGUID UnitPVPName GetUnitName UnitGUID
@@ -10,7 +9,7 @@ FORBIDDEN_APIS=(
 	loadstring loadfile dofile setfenv getfenv RunScript
 )
 
-# List the files the addon ships: the TOC, every file it loads, and the docs
+# List the files the addon ships: the TOC, the license, and every file the TOC loads
 #
 # Inputs:
 # - $1 repository root
@@ -23,7 +22,7 @@ FORBIDDEN_APIS=(
 # - 1 when the TOC cannot be read
 list_addon_files() {
 	local toc_file="${1}/Grovekeeper/Grovekeeper.toc"
-	printf '%s\n' "Grovekeeper.toc" "${ADDON_DOC_FILES[@]}"
+	printf '%s\n' "Grovekeeper.toc" "LICENSE"
 	[[ -f "${toc_file}" ]] || return 1
 	tr -d '\r' <"${toc_file}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d'
 

@@ -180,11 +180,6 @@ function Widget:Hide()
   self.shown = false
 end
 
---- Enable the widget.
-function Widget:Enable()
-  self.enabled = true
-end
-
 --- Record an anchor.
 -- @param point string: Anchor point.
 -- @param target table: Anchor target.
@@ -385,10 +380,7 @@ function test_helper.add_auction_frame(world)
   local frame = new_widget(world, "Frame", nil)
   frame.bottom = 100
   frame.Tabs = {}
-  frame.mode_calls = 0
-  frame.SetDisplayMode = function(self)
-    self.mode_calls = self.mode_calls + 1
-  end
+  frame.SetDisplayMode = ignore
   for i = 1, 3 do
     frame.Tabs[i] = test_helper.add_tab(world, frame, 100 * i)
   end

@@ -1,6 +1,34 @@
-# Grovekeeper Addon
+# Grovekeeper
 
-World of Warcraft: Forever addon that saves Auction House scans for the Grovekeeper viewer. See `Grovekeeper/README.md` for usage.
+World of Warcraft: Forever addon. Scans the Auction House and saves prices for the Grovekeeper viewer. The addon collects the data. The viewer shows trends, crafting costs, and deals in a browser.
+
+## Usage
+
+1. Open the Grovekeeper tab at the Auction House and click Sync AH.
+2. Run `/reload` or log out.
+3. Import `_forever_/WTF/Account` from Settings in the viewer.
+
+## What it saves
+
+- Lowest buyout and market price. Market price averages the cheapest 15 percent of supply.
+- Supply, auction count, and the 25 cheapest price levels.
+- Up to 400 history points per item.
+
+Each region, ruleset, and faction has its own market, plus Blackwater. Full scans from other addons are saved too if the last scan is over 10 minutes old.
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `/grovekeeper` | Status |
+| `/grovekeeper scan` | Start a scan |
+| `/grovekeeper clear` | Erase saved data |
+
+## Privacy
+
+Data stays local. Grovekeeper does not buy or sell, makes no network connections, sends no chat or addon messages, and stores no player, guild, or account names. The region, ruleset, factions, and sometimes the map ID are read only to pick a market.
+
+To erase data, run `/grovekeeper clear` and reload, or exit the game and delete `Grovekeeper.lua` and `Grovekeeper.lua.bak`.
 
 ## Saved data
 
@@ -37,4 +65,6 @@ make clean
 
 Needs Bash, either `zip` and `unzip` or `bsdtar`, LuaJIT or Lua 5.1+, `bats`, `shfmt`, `shellcheck`, and `luacheck`.
 
-MIT licensed. See `LICENSE`.
+## License
+
+MIT licensed. See `LICENSE`. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Grovekeeper is not affiliated with or endorsed by Blizzard Entertainment.

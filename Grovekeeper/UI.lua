@@ -397,15 +397,14 @@ function ns.HidePanel()
   end
 end
 
---- Open or close the overlay panel from its tab.
-local function toggle_panel()
-  if ui.panel:IsShown() then
-    ns.HidePanel()
-    return
+--- Replace the Auction House content with the panel and select its tab.
+local function show_panel()
+  -- An empty display mode hides the Blizzard content, and any later Blizzard tab click restores it.
+  AuctionHouseFrame:SetDisplayMode({})
+  for _, tab in ipairs(AuctionHouseFrame.Tabs) do
+    PanelTemplates_DeselectTab(tab)
   end
   PanelTemplates_SelectTab(ui.tab)
-  -- The covered Blizzard tab stays disabled, so this tab must stay clickable to close the panel.
-  ui.tab:Enable()
   ns.UpdateUI()
   ui.panel:Show()
 end
@@ -453,7 +452,7 @@ local function build_ui()
   ui.tab:SetText("Grovekeeper")
   PanelTemplates_TabResize(ui.tab, 20, nil, 70)
   ui.tab:SetPoint("TOPLEFT", ui.tab_root, "TOPLEFT", 0, 0)
-  ui.tab:SetScript("OnClick", toggle_panel)
+  ui.tab:SetScript("OnClick", show_panel)
   PanelTemplates_DeselectTab(ui.tab)
 
   hooksecurefunc(AuctionHouseFrame, "SetDisplayMode", ns.HidePanel)

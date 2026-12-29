@@ -14,5 +14,4 @@ ignore:
   - Makefile
   - VERSION
   - README.md
-  - CURSEFORGE.md
   - LICENSE
