@@ -1,19 +1,9 @@
 ## Interface: 16001
 ## Title: Grovekeeper
-## Notes: Saves full Auction House scans to local SavedVariables for the Grovekeeper viewer.
-## Author: Grovekeeper
+## Notes: Scans Auction House prices for the Grovekeeper viewer and buys from your shopping lists.
+## Author: bluekornchips
 ## Version: 0.1.0
 ## Category-enUS: Auctions
-## Category-deDE: Auktionen
-## Category-esES: Subastas
-## Category-esMX: Subastas
-## Category-frFR: Enchères
-## Category-itIT: Aste
-## Category-koKR: 경매
-## Category-ptBR: Leilões
-## Category-ruRU: Аукционы
-## Category-zhCN: 拍卖
-## Category-zhTW: 拍賣
 ## X-Category: Auction & Economy
 ## X-License: MIT
 ## IconTexture: Interface\Icons\Spell_Nature_Rejuvenation
@@ -23,5 +13,7 @@
 Codec.lua
 Market.lua
 Scanner.lua
+Shopping.lua
 UI.lua
+ShoppingUI.lua
 Grovekeeper.lua

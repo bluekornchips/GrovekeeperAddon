@@ -43,7 +43,7 @@ local ui = nil
 local history_offset = 0
 local ticker_elapsed = 0
 
---- Build the addon title from the TOC version.
+--- Addon name with the version from the TOC.
 -- @return string: Title such as "Grovekeeper v1.0.0".
 function ns.AddonTitle()
   return "Grovekeeper v" .. C_AddOns.GetAddOnMetadata("Grovekeeper", "Version")
@@ -74,7 +74,7 @@ function ns.ClearLog()
   end
 end
 
---- Describe the current scan progress for the progress bar and tooltip.
+--- Work out the scan progress shown on the bar and in the tooltip.
 -- @return string: Progress text.
 -- @return number: Fill fraction from 0 to 1.
 -- @return table: Red, green, and blue fill color.
@@ -83,6 +83,7 @@ local function scan_progress()
   if scan.state == "waiting" then
     return "Waiting for Auction House response", 0.2, PROGRESS_COLORS.waiting
   end
+
   if scan.state ~= "idle" then
     local fraction = scan.total > 0 and scan.index / scan.total or 0
     local text = string.format(
@@ -94,12 +95,14 @@ local function scan_progress()
     )
     return text, fraction, PROGRESS_COLORS[scan.state]
   end
+
   local left = ns.CooldownLeft()
   if left > 0 then
     local fraction = 1 - left / ns.CooldownSeconds
     local text = string.format("Cooldown: %s remaining %d%%", ns.FormatDuration(left), math.floor(fraction * 100))
     return text, fraction, PROGRESS_COLORS.cooldown
   end
+
   return "Ready to sync Auction House", 1, PROGRESS_COLORS.ready
 end
 
@@ -151,7 +154,7 @@ function ns.UpdateUI()
 
   local scan = ns.Scan
   local left = ns.CooldownLeft()
-  local market = scan.market or "none"
+  local market = scan.market or "None"
   local realm = GrovekeeperDB.realms[market]
 
   local label = BUSY_LABELS[scan.state] or (left > 0 and "Cooldown " .. ns.FormatDuration(left) or "Sync AH")
@@ -172,14 +175,14 @@ function ns.UpdateUI()
   ui.progress_text:SetText(text)
 
   ui.state_line:SetText(string.format(
-    "State: %s    Market: %s    Tracked: %d    Cooldown: %s",
-    scan.state,
+    "Market: %s    Saved markets: %d    Next scan: %s",
     market,
     ns.CountMarkets(),
-    left > 0 and ns.FormatDuration(left) or "ready"
+    left > 0 and "in " .. ns.FormatDuration(left) or "Ready"
   ))
 
   refresh_history()
+  ns.UpdateShoppingUI()
 end
 
 --- Show the status tooltip for the sync button.
@@ -188,18 +191,18 @@ local function show_button_tooltip(button)
   local text, _, color = scan_progress()
   GameTooltip:SetOwner(button, "ANCHOR_BOTTOMLEFT")
   GameTooltip:AddLine(ns.AddonTitle())
-  GameTooltip:AddLine("Saves Auction House prices to local SavedVariables.", 1, 1, 1, true)
+  GameTooltip:AddLine("Saves Auction House prices on your computer for the Grovekeeper viewer.", 1, 1, 1, true)
   GameTooltip:AddLine(text, color[1], color[2], color[3], true)
   GameTooltip:AddLine("Last sync: " .. ns.LastSyncLabel(), 0.8, 0.8, 0.8)
   GameTooltip:Show()
 end
 
---- Hide the shared game tooltip.
+--- Hide GameTooltip.
 local function hide_tooltip()
   GameTooltip:Hide()
 end
 
---- Create a bordered dark frame.
+--- Make a dark frame with a border.
 -- @param parent table: Parent frame.
 -- @return table: Frame with the shared backdrop.
 local function create_inset(parent)
@@ -210,7 +213,7 @@ local function create_inset(parent)
   return inset
 end
 
---- Create a fixed-height inset stacked below another section.
+--- Stack a fixed-height inset under another section.
 -- @param above table: Section to stack under.
 -- @param height number: Section height in pixels.
 -- @return table: Stacked inset frame.
@@ -222,7 +225,7 @@ local function stack_inset(above, height)
   return inset
 end
 
---- Create a left-aligned label in the top-left corner of a section.
+--- Add a left-aligned label near the top of a section.
 -- @param parent table: Parent section.
 -- @param offset_y number: Distance from the top edge in pixels.
 -- @return table: Font string.
@@ -249,7 +252,35 @@ local function create_button(parent, label, width, height, on_click)
   return button
 end
 
---- Build the header with the title, sync button, and summary.
+ns.CreateInset = create_inset
+ns.CreateLabel = create_label
+ns.CreateButton = create_button
+ns.HideTooltip = hide_tooltip
+
+--- Switch the panel between the scan and shopping views.
+-- @param shopping boolean: True to show the shopping view.
+local function show_view(shopping)
+  for _, section in ipairs(ui.scan_sections) do
+    section:SetShown(not shopping)
+  end
+  ui.shopping_view:SetShown(shopping)
+  ui.scan_view_button:SetEnabled(shopping)
+  ui.shopping_view_button:SetEnabled(not shopping)
+  ns.UpdateShoppingUI()
+end
+
+--- Show the scan view.
+local function show_scan_view()
+  ns.CancelPurchase()
+  show_view(false)
+end
+
+--- Open the shopping view.
+local function show_shopping_view()
+  show_view(true)
+end
+
+--- Build the header with the title, view buttons, sync button, and summary.
 -- @return table: Header section.
 local function build_header()
   local header = create_inset(ui.panel)
@@ -260,6 +291,11 @@ local function build_header()
   local title = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", header, "TOPLEFT", 8, -6)
   title:SetText(ns.AddonTitle())
+
+  ui.shopping_view_button = create_button(header, "Shopping", 90, 18, show_shopping_view)
+  ui.shopping_view_button:SetPoint("TOPRIGHT", header, "TOPRIGHT", -8, -4)
+  ui.scan_view_button = create_button(header, "Scan", 70, 18, show_scan_view)
+  ui.scan_view_button:SetPoint("RIGHT", ui.shopping_view_button, "LEFT", -4, 0)
 
   ui.sync_button = create_button(header, "Sync AH", 120, 22, ns.StartScan)
   ui.sync_button:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 8, 6)
@@ -274,11 +310,12 @@ local function build_header()
   return header
 end
 
---- Build the progress bar and the state card.
+--- Set up the progress bar and the status card.
 -- @param header table: Header section.
--- @return table: State card section.
+-- @return table: Status card section.
 local function build_status(header)
   local track = stack_inset(header, 22)
+  ui.scan_sections = { track }
   ui.progress_bar = CreateFrame("StatusBar", nil, track)
   ui.progress_bar:SetPoint("TOPLEFT", track, "TOPLEFT", 4, -4)
   ui.progress_bar:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT", -4, 4)
@@ -290,10 +327,7 @@ local function build_status(header)
 
   local card = stack_inset(track, 46)
   ui.state_line = create_label(card, 8)
-  create_label(card, 24):SetText(string.format(
-    "Schema: v%d    Commands: /grovekeeper, /grovekeeper scan, /grovekeeper clear",
-    GrovekeeperDB.version
-  ))
+  create_label(card, 24):SetText("Chat commands: /grovekeeper, /grovekeeper scan, /grovekeeper clear")
   return card
 end
 
@@ -306,7 +340,7 @@ local function scroll_history(_, delta)
 end
 
 --- Build the scan history list.
--- @param card table: State card section.
+-- @param card table: Status card section.
 -- @return table: History section.
 local function build_history(card)
   local box = stack_inset(card, 114)
@@ -344,6 +378,7 @@ end
 
 --- Build the scan log and restore its stored lines.
 -- @param history table: History section.
+-- @return table: Log section.
 local function build_log(history)
   local box = create_inset(ui.panel)
   box:SetPoint("TOPLEFT", history, "BOTTOMLEFT", 0, -4)
@@ -376,6 +411,7 @@ local function build_log(history)
   for _, line in ipairs(GrovekeeperDB.scanLog) do
     ui.log:AddMessage(line)
   end
+  return box
 end
 
 --- Refresh the countdown once per second while the panel is visible.
@@ -392,18 +428,21 @@ end
 --- Hide the overlay panel and deselect its tab.
 function ns.HidePanel()
   if ui then
+    ns.CancelPurchase()
     ui.panel:Hide()
     PanelTemplates_DeselectTab(ui.tab)
   end
 end
 
---- Replace the Auction House content with the panel and select its tab.
+--- Cover the Auction House content with the panel and select its tab.
 local function show_panel()
   -- An empty display mode hides the Blizzard content, and any later Blizzard tab click restores it.
   AuctionHouseFrame:SetDisplayMode({})
+
   for _, tab in ipairs(AuctionHouseFrame.Tabs) do
     PanelTemplates_DeselectTab(tab)
   end
+
   PanelTemplates_SelectTab(ui.tab)
   ns.UpdateUI()
   ui.panel:Show()
@@ -443,7 +482,15 @@ local function build_ui()
   ui.panel:SetPoint("BOTTOMRIGHT", AuctionHouseFrame, "BOTTOMRIGHT", -4, 28)
   ui.panel:SetScript("OnUpdate", tick)
 
-  build_log(build_history(build_status(build_header())))
+  local header = build_header()
+  local card = build_status(header)
+  local history = build_history(card)
+  ui.scan_sections[2] = card
+  ui.scan_sections[3] = history
+  ui.scan_sections[4] = build_log(history)
+
+  ui.shopping_view = ns.BuildShoppingUI(ui.panel, header)
+  show_view(false)
 
   -- The tab template appends itself to its parent's Tabs array, so keep it off AuctionHouseFrame.Tabs.
   ui.tab_root = CreateFrame("Frame", nil, AuctionHouseFrame)

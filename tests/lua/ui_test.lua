@@ -22,7 +22,7 @@ local function slash(world, msg)
   world.env.SlashCmdList.GROVEKEEPER(msg)
 end
 
-test("AttachTab:: anchors after the last tab and reuses widgets", function()
+test("tab goes after the last tab and gets reused", function()
   local world, tab = attached_world()
   local frame = world.env.AuctionHouseFrame
   equal(tab.parent.points[1].target == frame.Tabs[3], true)
@@ -36,13 +36,13 @@ test("AttachTab:: anchors after the last tab and reuses widgets", function()
   equal(tab.parent.points[1].target == other, true)
 end)
 
-test("AttachTab:: skips a missing frame", function()
+test("no tab is made without an AH frame", function()
   local world = test_helper.load()
   test_helper.open(world)
   equal(find_text(world, "Grovekeeper"), nil)
 end)
 
-test("tab:: takes over from the Blizzard tabs until the display mode changes", function()
+test("tab takes over until another AH tab is picked", function()
   local world, tab, panel = attached_world()
   local frame = world.env.AuctionHouseFrame
   world.env.PanelTemplates_SelectTab(frame.Tabs[1])
@@ -58,7 +58,7 @@ test("tab:: takes over from the Blizzard tabs until the display mode changes", f
   equal(tab.selected, false)
 end)
 
-test("panel:: follows a scan from click to cooldown", function()
+test("panel follows a scan from click to cooldown", function()
   local world, tab, panel = attached_world()
   tab:fire("OnClick")
   local button = find_text(world, "Sync AH")
@@ -78,7 +78,7 @@ test("panel:: follows a scan from click to cooldown", function()
 
   equal(button.text, "Cooldown 15m")
   contains(find_text(world, "Last sync").text, "1 items  1 auctions")
-  contains(find_text(world, "State:").text, "Tracked: 1")
+  contains(find_text(world, "Market:").text, "Saved markets: 1")
   contains(find_text(world, "completed").text, "US Normal - Horde")
 
   world.now = world.now + 900
@@ -87,7 +87,7 @@ test("panel:: follows a scan from click to cooldown", function()
   equal(button.enabled, true)
 end)
 
-test("tooltip:: shows scan status on hover", function()
+test("hovering the sync button shows scan status", function()
   local world = attached_world()
   local button = find_text(world, "Sync AH")
   local tooltip = world.env.GameTooltip
@@ -98,7 +98,7 @@ test("tooltip:: shows scan status on hover", function()
   equal(tooltip.shown, false)
 end)
 
-test("history:: scrolls within bounds", function()
+test("scan history scrolling stays in bounds", function()
   local world = attached_world()
   for i = 1, 7 do
     world.ns.RecordScan("m", i, i, 1, "failed")
@@ -112,7 +112,7 @@ test("history:: scrolls within bounds", function()
   equal(header.text, "Scan History  1-5 of 7")
 end)
 
-test("log:: restores, scrolls, and clears", function()
+test("log restores, scrolls, and clears", function()
   local world = test_helper.load()
   world.ns.Print("before")
   test_helper.add_auction_frame(world)
@@ -134,7 +134,7 @@ test("log:: restores, scrolls, and clears", function()
   equal(world.env.GrovekeeperDB.scanLog, {})
 end)
 
-test("slash:: reports status, scans, and clears", function()
+test("slash commands show status, scan, and clear", function()
   local world = attached_world()
   equal(world.env.SLASH_GROVEKEEPER1, "/grovekeeper")
   slash(world, "")
@@ -147,7 +147,7 @@ test("slash:: reports status, scans, and clears", function()
   equal(#test_helper.find_kind(world, "ScrollingMessageFrame").messages, 1)
 end)
 
-test("globals:: the addon creates only its allowed globals", function()
+test("addon doesn't leak globals", function()
   local world, tab = attached_world()
   tab:fire("OnClick")
   slash(world, "scan")

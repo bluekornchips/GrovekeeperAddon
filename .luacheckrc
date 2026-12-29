@@ -10,8 +10,10 @@ globals = {
 
 read_globals = {
   "AuctionHouseFrame",
+  "AuctionHouseUtil",
   "C_AddOns",
   "C_AuctionHouse",
+  "C_CurrencyInfo",
   "C_GameRules",
   "C_Item",
   "C_Map",
@@ -22,6 +24,7 @@ read_globals = {
   "GameFontHighlightSmall",
   "GameTooltip",
   "GetCurrentRegion",
+  "GetMoney",
   "InCombatLockdown",
   "PanelTemplates_DeselectTab",
   "PanelTemplates_SelectTab",

@@ -145,10 +145,10 @@ local function commit_job()
   realm.lastAuctions = job.auctions
   GrovekeeperDB.lastFullScan = job.now
 
-  local message = string.format("Synced %d items (%d auctions) for %s.", scan.total, job.auctions, job.market)
+  local message = string.format("Synced %d items from %d auctions on %s.", scan.total, job.auctions, job.market)
   finish_job("completed", scan.total, job.auctions)
   ns.Print(message)
-  ns.Print("Reload UI to publish this scan to the Grovekeeper viewer.")
+  ns.Print("Reload UI with /reload so the Grovekeeper viewer can pick up this scan.")
 end
 
 --- Stage item records until the frame budget runs out.
@@ -178,7 +178,7 @@ local function step_job()
   local ok, err = pcall(scan.state == "reading" and step_read or step_save)
   if not ok then
     finish_job("failed", 0, 0)
-    ns.Print("Auction House scan failed: " .. tostring(err))
+    ns.Print("Scan failed: " .. tostring(err))
   end
 end
 
@@ -202,7 +202,7 @@ end
 local function on_timeout()
   timeout = nil
   finish_job("timeout", 0, 0)
-  ns.Print("Auction House did not respond yet. If results arrive while open they will still be captured.")
+  ns.Print("The Auction House is taking too long. Keep it open and the results will still be saved if they show up.")
 end
 
 --- Request a full Auction House scan when one is open and off cooldown.
@@ -229,7 +229,7 @@ function ns.StartScan()
   local ok, err = pcall(C_AuctionHouse.ReplicateItems)
   if not ok then
     finish_job("failed", 0, 0)
-    ns.Print("Auction House rejected scan request: " .. tostring(err))
+    ns.Print("Couldn't start the scan: " .. tostring(err))
     return false
   end
 
@@ -273,8 +273,9 @@ end
 
 --- Stop any active job and erase all saved data.
 function ns.ClearData()
+  ns.StopShopping()
   ns.ResetDB()
   stop_job()
   ns.ClearLog()
-  ns.Print("Cleared all local Auction House data.")
+  ns.Print("Cleared all saved data.")
 end

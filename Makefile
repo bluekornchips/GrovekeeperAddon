@@ -1,7 +1,7 @@
 LUA ?= $(shell command -v lua5.1 || command -v luajit || echo lua)
 BATS_FLAGS ?= --timing --verbose-run --formatter tap
 SHFMT_FLAGS := -i 0 -ci -bn -ln=bats
-SHELL_FILES := $(shell find bin ci lib tests -name '*.sh' -type f)
+SHELL_FILES := $(shell find bin lib tests -name '*.sh' -type f)
 BATS_FILES := $(shell find tests -name '*-tests.sh' -type f)
 LUA_TESTS := $(wildcard tests/lua/*_test.lua)
 

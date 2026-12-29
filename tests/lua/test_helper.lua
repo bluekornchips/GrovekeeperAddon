@@ -10,10 +10,11 @@ local STD_GLOBALS = {
 }
 
 local IGNORED_METHODS = {
-  "EnableMouse", "EnableMouseWheel", "SetBackdrop", "SetBackdropBorderColor", "SetBackdropColor",
-  "SetFading", "SetFontObject", "SetFrameLevel", "SetFrameStrata", "SetHeight", "SetJustifyH",
-  "SetMaxLines", "SetMinMaxValues", "SetMotionScriptsWhileDisabled", "SetOwner", "SetSize",
-  "SetStatusBarColor", "SetStatusBarTexture", "SetTextColor", "SetValue",
+  "ClearFocus", "EnableMouse", "EnableMouseWheel", "SetAutoFocus", "SetBackdrop", "SetBackdropBorderColor",
+  "SetBackdropColor", "SetFading", "SetFontObject", "SetFrameLevel", "SetFrameStrata", "SetHeight",
+  "SetHyperlink", "SetItemByID", "SetJustifyH", "SetMaxLetters", "SetMaxLines", "SetMinMaxValues",
+  "SetMotionScriptsWhileDisabled", "SetOwner", "SetSize", "SetStatusBarColor", "SetStatusBarTexture",
+  "SetTextColor", "SetValue", "SetWidth", "SetWordWrap",
 }
 
 local Widget = {}
@@ -46,19 +47,25 @@ function Widget:SetText(text)
   self.text = text
 end
 
---- Return the shown state.
+--- Get the stored text.
+-- @return string: Current text.
+function Widget:GetText()
+  return self.text or ""
+end
+
+--- Is the widget shown?
 -- @return boolean: Shown state.
 function Widget:IsShown()
   return self.shown
 end
 
---- Return the bottom edge.
+--- Bottom edge of the widget.
 -- @return number or nil: Bottom edge.
 function Widget:GetBottom()
   return self.bottom
 end
 
---- Return the right edge.
+--- Right edge of the widget.
 -- @return number or nil: Right edge.
 function Widget:GetRight()
   return self.right
@@ -138,7 +145,7 @@ function test_helper.finish()
   os.exit(failed == 0 and 0 or 1)
 end
 
---- Create a mock widget.
+--- Make a mock widget.
 -- @param world table: Mock world that tracks the widget.
 -- @param kind string: Widget type.
 -- @param parent table or nil: Parent widget.
@@ -164,7 +171,7 @@ local function new_widget(world, kind, parent)
   return widget
 end
 
---- Create a child font string.
+--- Add a child font string.
 -- @return table: New font string.
 function Widget:CreateFontString()
   return new_widget(self.world, "FontString", self)
@@ -218,7 +225,7 @@ function Widget:UnregisterEvent(event)
   self.events[event] = nil
 end
 
---- Return child widgets.
+--- List the child widgets.
 -- @return ...: Child widgets.
 function Widget:GetChildren()
   return unpack(self.children)
@@ -245,7 +252,7 @@ function Widget:Clear()
   self.at_bottom = true
 end
 
---- Report whether the log is at the bottom.
+--- True if the log is scrolled to the bottom.
 -- @return boolean: True at the bottom.
 function Widget:AtBottom()
   return self.at_bottom
@@ -286,6 +293,32 @@ local function toc_files()
   return files
 end
 
+--- Add the search and purchase calls to the mock Auction House.
+-- @param world table: Mock world.
+-- @param api table: Mock C_AuctionHouse table.
+local function add_shopping_api(world, api)
+  for _, name in ipairs({
+    "SendSearchQuery", "SendSellSearchQuery", "StartCommoditiesPurchase",
+    "ConfirmCommoditiesPurchase", "CancelCommoditiesPurchase", "PlaceBid",
+  }) do
+    api[name] = function(...)
+      world.calls[#world.calls + 1] = { name, ... }
+    end
+  end
+  api.MakeItemKey = function(id) return { itemID = id, itemLevel = 0, itemSuffix = 0 } end
+  api.GetItemKeyInfo = function(key) return { isCommodity = world.gear[key.itemID] == nil } end
+  api.IsThrottledMessageSystemReady = function() return true end
+  api.GetQuoteDurationRemaining = function() return 30 end
+  api.RequestMoreCommoditySearchResults = function() return true end
+  api.RequestMoreItemSearchResults = api.RequestMoreCommoditySearchResults
+  api.HasFullCommoditySearchResults = api.RequestMoreCommoditySearchResults
+  api.HasFullItemSearchResults = api.RequestMoreCommoditySearchResults
+  api.GetNumCommoditySearchResults = function(id) return #(world.commodities[id] or {}) end
+  api.GetCommoditySearchResultInfo = function(id, i) return world.commodities[id][i] end
+  api.GetNumItemSearchResults = function(key) return #world.gear[key.itemID] end
+  api.GetItemSearchResultInfo = function(key, i) return world.gear[key.itemID][i] end
+end
+
 --- Build the mock client API table.
 -- @param world table: Mock world.
 -- @return table: Global environment.
@@ -314,7 +347,13 @@ local function build_env(world)
   env.Enum = { GameRule = { HardcoreRuleset = 10, PvPRuleset = 213, RPRuleset = 214 } }
   env.C_GameRules = { IsGameRuleActive = function(rule) return world.rules[rule] == true end }
   env.C_Map = { GetBestMapForUnit = function() return world.map end }
-  env.C_Item = { GetItemNameByID = function(id) return world.item_names[id] end }
+  env.C_Item = {
+    GetItemNameByID = function(id) return world.item_names[id] end,
+    RequestLoadItemDataByID = ignore,
+  }
+  env.C_CurrencyInfo = { GetCoinTextureString = function(copper) return copper .. "c" end }
+  env.GetMoney = function() return world.money end
+  env.AuctionHouseUtil = { GetErrorText = function() return "Auction error" end }
   env.C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
 
   env.C_Timer = {
@@ -345,6 +384,7 @@ local function build_env(world)
         "Bidder", "Bidder Full", "Owner", "Owner Full", 0, auction.id, true
     end,
   }
+  add_shopping_api(world, env.C_AuctionHouse)
 
   env.CreateFrame = function(kind, name, parent)
     local widget = new_widget(world, kind, parent)
@@ -410,6 +450,10 @@ function test_helper.load(saved)
     after = {},
     auctions = {},
     item_names = {},
+    calls = {},
+    commodities = {},
+    gear = {},
+    money = 100000,
     rules = {},
     units = { player = "Horde", npc = "Horde" },
     now = 1700000000,
@@ -439,11 +483,11 @@ end
 --- Deliver a game event to every registered widget.
 -- @param world table: Mock world.
 -- @param event string: Event name.
--- @param arg any: Event argument.
-function test_helper.fire(world, event, arg)
+-- @param ... any: Event arguments.
+function test_helper.fire(world, event, ...)
   for _, widget in ipairs(world.widgets) do
     if widget.events[event] then
-      widget:fire("OnEvent", event, arg)
+      widget:fire("OnEvent", event, ...)
     end
   end
 end
@@ -478,7 +522,7 @@ function test_helper.open(world)
   end
 end
 
---- Return the newest chat line.
+--- Get the newest chat line.
 -- @param world table: Mock world.
 -- @return string: Last chat message.
 function test_helper.last_chat(world)

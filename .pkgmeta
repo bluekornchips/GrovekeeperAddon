@@ -7,7 +7,6 @@ move-folders:
 
 ignore:
   - bin
-  - ci
   - lib
   - tests
   - dist

@@ -49,7 +49,8 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 	[[ "$(find "${FIXTURE}/dist" -mindepth 1 | wc -l)" -eq 2 ]]
 	verify_archive "${FIXTURE}/dist/Grovekeeper.zip" Grovekeeper/Grovekeeper.toc Grovekeeper/LICENSE \
 		Grovekeeper/Codec.lua Grovekeeper/Market.lua \
-		Grovekeeper/Scanner.lua Grovekeeper/UI.lua Grovekeeper/Grovekeeper.lua
+		Grovekeeper/Scanner.lua Grovekeeper/Shopping.lua Grovekeeper/UI.lua Grovekeeper/ShoppingUI.lua \
+		Grovekeeper/Grovekeeper.lua
 }
 
 @test "package_addon:: cleans up when verification fails" {

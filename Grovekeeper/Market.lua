@@ -34,7 +34,7 @@ local function resolve_ruleset()
   return is_pvp and "PvP" or "Normal"
 end
 
---- Check whether the open Auction House is a neutral Blackwater market.
+--- Is the open Auction House a neutral Blackwater one?
 -- @return boolean: True for a neutral auctioneer, or a neutral zone when there is no auctioneer interaction.
 local function is_neutral_ah()
   if UnitExists("npc") then
@@ -66,7 +66,7 @@ function ns.ResetDB()
   }
 end
 
---- Return the saved realm record for a market, creating it when absent.
+--- Get the saved realm record for a market, or make a new one.
 -- @param market_key string: Market key.
 -- @return table: Realm record in GrovekeeperDB.realms.
 function ns.EnsureRealm(market_key)
@@ -93,7 +93,7 @@ function ns.CountMarkets()
   return count
 end
 
---- Describe how long ago the last full scan finished.
+--- How long ago the last full scan finished.
 -- @return string: Label such as "5m ago", or "never".
 function ns.LastSyncLabel()
   local last = GrovekeeperDB.lastFullScan

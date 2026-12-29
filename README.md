@@ -1,53 +1,46 @@
 # Grovekeeper
 
-World of Warcraft: Forever addon. Scans the Auction House and saves prices for the Grovekeeper viewer. The addon collects the data. The viewer shows trends, crafting costs, and deals in a browser.
+Grovekeeper is a World of Warcraft: Forever addon that scans the Auction House and saves the prices for the Grovekeeper viewer. The viewer runs in your browser and shows price trends, crafting costs, and deals. You can also put together a shopping list there and buy from it in game.
 
-## Usage
+## Getting started
 
 1. Open the Grovekeeper tab at the Auction House and click Sync AH.
-2. Run `/reload` or log out.
-3. Import `_forever_/WTF/Account` from Settings in the viewer.
+2. Once the scan's done, type `/reload` or log out so the game writes it to disk.
+3. In the viewer, go to Settings and import your `_forever_/WTF/Account` folder.
 
-## What it saves
+## Shopping lists
 
-- Lowest buyout and market price. Market price averages the cheapest 15 percent of supply.
-- Supply, auction count, and the 25 cheapest price levels.
-- Up to 400 history points per item.
+1. Open a shopping list in the viewer and click Copy for addon.
+2. In the Grovekeeper tab, switch to Shopping, paste the list, and click Import.
+3. Click Buy next to an item. You'll see the final price and how it compares to the estimate before you click Confirm.
 
-Each region, ruleset, and faction has its own market, plus Blackwater. Full scans from other addons are saved too if the last scan is over 10 minutes old.
+Grovekeeper won't buy anything until you confirm it. Stackable items are bought in one go, up to however many are listed. For gear it picks the cheapest buyout of any variant, one at a time. Your own auctions are skipped.
+
+Your list and whatever's left on it stick around after a reload. Importing a new list replaces the old one.
+
+## What's tracked
+
+Each scan saves the lowest buyout, the market price, how many units and auctions are up, and the 25 cheapest price levels for every item. Market price is the average of the cheapest 15% of supply, and up to 400 history points are kept per item.
+
+Prices are split by region, ruleset, and faction, with Blackwater auction houses tracked separately. If another addon does a full scan and your last one was more than 10 minutes ago, Grovekeeper saves those results too.
 
 ## Commands
 
-| Command | Action |
+| Command | What it does |
 | --- | --- |
-| `/grovekeeper` | Status |
+| `/grovekeeper` | Show scan status |
 | `/grovekeeper scan` | Start a scan |
-| `/grovekeeper clear` | Erase saved data |
+| `/grovekeeper clear` | Wipe saved data |
 
 ## Privacy
 
-Data stays local. Grovekeeper does not buy or sell, makes no network connections, sends no chat or addon messages, and stores no player, guild, or account names. The region, ruleset, factions, and sometimes the map ID are read only to pick a market.
-
-To erase data, run `/grovekeeper clear` and reload, or exit the game and delete `Grovekeeper.lua` and `Grovekeeper.lua.bak`.
+Everything stays on your computer. The addon doesn't connect to the internet, send chat or addon messages, or save anyone's name. It never sells anything and only buys what you confirm.
 
 ## Saved data
 
-`GrovekeeperDB` lives in `<World of Warcraft>/_forever_/WTF/Account/<account>/SavedVariables/Grovekeeper.lua`. Prices are copper per unit. Times are Unix seconds, or 0 when unset.
+Scans are stored in `GrovekeeperDB` at `<World of Warcraft>/_forever_/WTF/Account/<account>/SavedVariables/Grovekeeper.lua`. Item prices and history live under `realms`, keyed by market. The rest holds scan times, recent scans in `scanHistory`, status messages in `scanLog`, and your current list in `shoppingList`.
 
-- `version`: schema version, currently 1.
-- `lastScanRequest`, `lastFullScan`: last accepted request and last completed scan.
-- `realms`: one record per `<Region> <Ruleset> - <Faction>` key, with `lastScan`, `lastItems`, `lastAuctions`, and `items` keyed by item ID. An unknown region is omitted. Faction can be `Blackwater` or `Neutral`.
-- `scanHistory`: last 20 scans, newest first, with `time`, `market`, `items`, `auctions`, `duration` in seconds, and `outcome`, one of `completed`, `failed`, `timeout`, or `cancelled`.
-- `scanLog`: last 200 status lines.
-
-Each item record:
-
-- `n`: name, absent when unknown.
-- `min`, `qty`, `cnt`, `seen`: lowest price, units listed, auction count, and scan time. Items missing from later scans keep their record.
-- `mkt`: average price of the cheapest 15 percent of units, with that count rounded up.
-- `d`: up to 25 cheapest tiers as flat price and quantity pairs.
-- `h`: comma-separated base-36 triples of time, market price, and quantity. The first time is absolute and later ones are deltas.
-- `ht`, `hc`: latest time and point count in `h`. Past 400 points, only the newest 300 stay. History restarts if time moves before `ht`.
+To wipe it, run `/grovekeeper clear` and reload, or close the game and delete that file along with its `.bak` copy.
 
 ## Development
 
@@ -61,10 +54,12 @@ make test-shell
 make clean
 ```
 
-`WOW_DIR` can also be set in `.env.local`. Keep `VERSION` and `## Version:` in `Grovekeeper/Grovekeeper.toc` equal. `bin/package.sh --help` lists script options.
+You can put `WOW_DIR` in `.env.local` instead of passing it each time. Run `bin/package.sh --help` for the other script options.
 
-Needs Bash, either `zip` and `unzip` or `bsdtar`, LuaJIT or Lua 5.1+, `bats`, `shfmt`, `shellcheck`, and `luacheck`.
+You'll need Bash, `zip` and `unzip` or `bsdtar`, LuaJIT or Lua 5.1+, `bats`, `shfmt`, `shellcheck`, and `luacheck`.
+
+For a release, bump both `VERSION` and the version in `Grovekeeper/Grovekeeper.toc`, then push a matching tag like `v0.1.0`. That attaches `Grovekeeper.zip` to the GitHub release.
 
 ## License
 
-MIT licensed. See `LICENSE`. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Grovekeeper is not affiliated with or endorsed by Blizzard Entertainment.
+MIT, see `LICENSE`. World of Warcraft is a trademark of Blizzard Entertainment, and this addon isn't affiliated with Blizzard.

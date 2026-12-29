@@ -20,12 +20,19 @@ end
 local function on_show()
   ns.Scan.market = ns.ResolveMarketKey()
   event_frame:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
+  for event in pairs(ns.ShoppingEvents) do
+    event_frame:RegisterEvent(event)
+  end
   C_Timer.After(ATTACH_DELAY_SECONDS, ns.AttachTab)
 end
 
 --- Stop listening for scans and close the panel when the Auction House closes.
 local function on_closed()
   event_frame:UnregisterEvent("REPLICATE_ITEM_LIST_UPDATE")
+  for event in pairs(ns.ShoppingEvents) do
+    event_frame:UnregisterEvent(event)
+  end
+  ns.StopShopping()
   ns.CloseMarket()
   ns.HidePanel()
 end
@@ -37,12 +44,16 @@ local handlers = {
   REPLICATE_ITEM_LIST_UPDATE = ns.CaptureReplicateList,
 }
 
+for event, handler in pairs(ns.ShoppingEvents) do
+  handlers[event] = handler
+end
+
 --- Dispatch a registered game event to its handler.
 -- @param _ table: Event frame.
 -- @param event string: Event name.
--- @param arg string or nil: First event argument.
-local function on_event(_, event, arg)
-  handlers[event](arg)
+-- @param ... any: Event arguments.
+local function on_event(_, event, ...)
+  handlers[event](...)
 end
 
 event_frame:RegisterEvent("ADDON_LOADED")

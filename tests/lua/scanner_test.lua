@@ -23,7 +23,7 @@ local function deliver(world)
   test_helper.fire(world, "REPLICATE_ITEM_LIST_UPDATE")
 end
 
-test("StartScan:: refuses when closed, busy, or cooling down", function()
+test("can't scan while closed, busy, or on cooldown", function()
   local closed = test_helper.load()
   equal(closed.ns.StartScan(), false)
   contains(test_helper.last_chat(closed), "Open the Auction House")
@@ -43,7 +43,7 @@ test("StartScan:: refuses when closed, busy, or cooling down", function()
   equal(world.ns.StartScan(), true)
 end)
 
-test("StartScan:: records a rejected request", function()
+test("rejected scan requests are recorded", function()
   local world, db = open_world()
   world.replicate_error = "nope"
   equal(world.ns.StartScan(), false)
@@ -52,7 +52,7 @@ test("StartScan:: records a rejected request", function()
   equal(db.lastScanRequest, 0)
 end)
 
-test("scan:: saves aggregated items without owner or bidder names", function()
+test("scans save item totals without owner or bidder names", function()
   local world, db = open_world(1)
   world.auctions[2] = { id = 1, name = "Item 1", count = 1, buyout = 100 }
   world.auctions[3] = { id = 9, name = "Bid only", count = 1, buyout = 0 }
@@ -79,7 +79,7 @@ test("scan:: saves aggregated items without owner or bidder names", function()
   contains(test_helper.last_chat(world), "Reload UI")
 end)
 
-test("scan:: falls back to cached and previous item names", function()
+test("missing item names fall back to cached or older ones", function()
   local world, db = open_world(1)
   world.auctions[1].name = nil
   world.item_names[1] = "Cached"
@@ -95,7 +95,7 @@ test("scan:: falls back to cached and previous item names", function()
   equal(db.realms[MARKET].items[1].hc, 2)
 end)
 
-test("scan:: yields between frames when over budget", function()
+test("long scans spread work across frames", function()
   local world = open_world(450)
   world.in_combat = true
   world.clock_step = 10
@@ -109,7 +109,7 @@ test("scan:: yields between frames when over budget", function()
   equal(world.ns.Scan.index, 1)
 end)
 
-test("scan:: a runtime error leaves saved data untouched", function()
+test("an error during a scan leaves saved data alone", function()
   local world, db = open_world()
   world.auctions[2].name = nil
   world.env.C_Item.GetItemNameByID = function() error("boom") end
@@ -120,7 +120,7 @@ test("scan:: a runtime error leaves saved data untouched", function()
   contains(test_helper.last_chat(world), "boom")
 end)
 
-test("timeout:: records a timeout and still accepts late results", function()
+test("late results are accepted after a timeout", function()
   local world, db = open_world()
   world.ns.StartScan()
   equal(world.timer.seconds, 180)
@@ -130,7 +130,7 @@ test("timeout:: records a timeout and still accepts late results", function()
   equal(world.ns.Scan.state, "reading")
 end)
 
-test("CaptureReplicateList:: honors the passive guard and ignores empty lists", function()
+test("passive scans skip recent and empty results", function()
   local world, db = open_world()
   db.lastFullScan = world.now - 600
   deliver(world)
@@ -147,7 +147,7 @@ test("CaptureReplicateList:: honors the passive guard and ignores empty lists", 
   equal(empty.ns.Scan.state, "idle")
 end)
 
-test("CloseMarket:: cancels waiting and reading but lets saving finish", function()
+test("closing the AH cancels a scan unless it's saving", function()
   local world, db = open_world()
   world.ns.StartScan()
   test_helper.fire(world, "AUCTION_HOUSE_CLOSED")
@@ -168,7 +168,7 @@ test("CloseMarket:: cancels waiting and reading but lets saving finish", functio
   equal(db.scanHistory[1].outcome, "completed")
 end)
 
-test("ClearData:: stops an active scan and erases data", function()
+test("clearing data stops an active scan", function()
   local world = open_world()
   world.ns.StartScan()
   world.ns.ClearData()
