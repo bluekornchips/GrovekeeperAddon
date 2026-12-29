@@ -1,0 +1,18 @@
+package-as: Grovekeeper
+enable-nolib-creation: no
+license-output: LICENSE
+
+move-folders:
+  Grovekeeper/Grovekeeper: Grovekeeper
+
+ignore:
+  - bin
+  - ci
+  - lib
+  - tests
+  - dist
+  - Makefile
+  - VERSION
+  - README.md
+  - CURSEFORGE.md
+  - LICENSE

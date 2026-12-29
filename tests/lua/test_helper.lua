@@ -1,0 +1,536 @@
+local test_helper = {}
+
+local unpack = unpack or rawget(table, "unpack")
+local passed = 0
+local failed = 0
+
+local STD_GLOBALS = {
+  "assert", "error", "ipairs", "math", "next", "pairs", "pcall", "select",
+  "string", "table", "tonumber", "tostring", "type",
+}
+
+local IGNORED_METHODS = {
+  "EnableMouse", "EnableMouseWheel", "SetBackdrop", "SetBackdropBorderColor", "SetBackdropColor",
+  "SetFading", "SetFontObject", "SetFrameLevel", "SetFrameStrata", "SetHeight", "SetJustifyH",
+  "SetMaxLines", "SetMinMaxValues", "SetMotionScriptsWhileDisabled", "SetOwner", "SetSize",
+  "SetStatusBarColor", "SetStatusBarTexture", "SetTextColor", "SetValue",
+}
+
+local Widget = {}
+Widget.__index = Widget
+
+--- Accept and ignore a call.
+local function ignore()
+  return nil
+end
+
+for _, method in ipairs(IGNORED_METHODS) do
+  Widget[method] = ignore
+end
+
+--- Record the enabled state.
+-- @param enabled boolean: New state.
+function Widget:SetEnabled(enabled)
+  self.enabled = enabled
+end
+
+--- Record the shown state.
+-- @param shown boolean: New state.
+function Widget:SetShown(shown)
+  self.shown = shown
+end
+
+--- Record the text.
+-- @param text string: New text.
+function Widget:SetText(text)
+  self.text = text
+end
+
+--- Return the shown state.
+-- @return boolean: Shown state.
+function Widget:IsShown()
+  return self.shown
+end
+
+--- Return the bottom edge.
+-- @return number or nil: Bottom edge.
+function Widget:GetBottom()
+  return self.bottom
+end
+
+--- Return the right edge.
+-- @return number or nil: Right edge.
+function Widget:GetRight()
+  return self.right
+end
+
+--- Compare two values, recursing into tables.
+-- @param a any: First value.
+-- @param b any: Second value.
+-- @return boolean: True when both values match.
+local function deep_equal(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then
+    return a == b
+  end
+  for key, value in pairs(a) do
+    if not deep_equal(value, b[key]) then
+      return false
+    end
+  end
+  for key in pairs(b) do
+    if a[key] == nil then
+      return false
+    end
+  end
+  return true
+end
+
+--- Render a value for a failure message.
+-- @param value any: Value to render.
+-- @return string: Readable text.
+function test_helper.show(value)
+  if type(value) ~= "table" then
+    return tostring(value)
+  end
+  local parts = {}
+  for key, item in pairs(value) do
+    parts[#parts + 1] = tostring(key) .. "=" .. test_helper.show(item)
+  end
+  table.sort(parts)
+  return "{" .. table.concat(parts, ", ") .. "}"
+end
+
+--- Fail the current test unless two values match.
+-- @param actual any: Observed value.
+-- @param expected any: Expected value.
+function test_helper.equal(actual, expected)
+  if not deep_equal(actual, expected) then
+    error("expected " .. test_helper.show(expected) .. ", got " .. test_helper.show(actual), 2)
+  end
+end
+
+--- Fail the current test unless text contains a substring.
+-- @param text string: Observed text.
+-- @param part string: Expected substring.
+function test_helper.contains(text, part)
+  if not (text and text:find(part, 1, true)) then
+    error("expected '" .. tostring(text) .. "' to contain '" .. part .. "'", 2)
+  end
+end
+
+--- Run one test and record its result.
+-- @param name string: Test name.
+-- @param body function: Test body.
+function test_helper.test(name, body)
+  local ok, err = pcall(body)
+  if ok then
+    passed = passed + 1
+    print("ok " .. (passed + failed) .. " - " .. name)
+  else
+    failed = failed + 1
+    print("not ok " .. (passed + failed) .. " - " .. name .. "\n  " .. tostring(err))
+  end
+end
+
+--- Print the totals and exit nonzero after any failure.
+function test_helper.finish()
+  print(string.format("%d passed, %d failed", passed, failed))
+  os.exit(failed == 0 and 0 or 1)
+end
+
+--- Create a mock widget.
+-- @param world table: Mock world that tracks the widget.
+-- @param kind string: Widget type.
+-- @param parent table or nil: Parent widget.
+-- @return table: New widget.
+local function new_widget(world, kind, parent)
+  local widget = setmetatable({
+    world = world,
+    kind = kind,
+    parent = parent,
+    children = {},
+    scripts = {},
+    events = {},
+    messages = {},
+    points = {},
+    shown = true,
+    enabled = true,
+    at_bottom = true,
+  }, Widget)
+  if parent then
+    parent.children[#parent.children + 1] = widget
+  end
+  world.widgets[#world.widgets + 1] = widget
+  return widget
+end
+
+--- Create a child font string.
+-- @return table: New font string.
+function Widget:CreateFontString()
+  return new_widget(self.world, "FontString", self)
+end
+
+--- Show the widget.
+function Widget:Show()
+  self.shown = true
+end
+
+--- Hide the widget.
+function Widget:Hide()
+  self.shown = false
+end
+
+--- Enable the widget.
+function Widget:Enable()
+  self.enabled = true
+end
+
+--- Record an anchor.
+-- @param point string: Anchor point.
+-- @param target table: Anchor target.
+function Widget:SetPoint(point, target)
+  self.points[#self.points + 1] = { point = point, target = target }
+end
+
+--- Drop all anchors.
+function Widget:ClearAllPoints()
+  self.points = {}
+end
+
+--- Attach a script handler.
+-- @param script string: Script name.
+-- @param handler function: Handler.
+function Widget:SetScript(script, handler)
+  self.scripts[script] = handler
+end
+
+--- Run a script handler.
+-- @param script string: Script name.
+-- @param ... any: Handler arguments.
+function Widget:fire(script, ...)
+  self.scripts[script](self, ...)
+end
+
+--- Register an event.
+-- @param event string: Event name.
+function Widget:RegisterEvent(event)
+  self.events[event] = true
+end
+
+--- Unregister an event.
+-- @param event string: Event name.
+function Widget:UnregisterEvent(event)
+  self.events[event] = nil
+end
+
+--- Return child widgets.
+-- @return ...: Child widgets.
+function Widget:GetChildren()
+  return unpack(self.children)
+end
+
+--- Check the widget type.
+-- @param kind string: Type to compare.
+-- @return boolean: True on a match.
+function Widget:IsObjectType(kind)
+  return self.kind == kind
+end
+
+--- Append a message.
+-- @param message string: Message text.
+function Widget:AddMessage(message)
+  self.messages[#self.messages + 1] = message
+end
+
+Widget.AddLine = Widget.AddMessage
+
+--- Clear messages.
+function Widget:Clear()
+  self.messages = {}
+  self.at_bottom = true
+end
+
+--- Report whether the log is at the bottom.
+-- @return boolean: True at the bottom.
+function Widget:AtBottom()
+  return self.at_bottom
+end
+
+--- Scroll away from the bottom.
+function Widget:ScrollUp()
+  self.at_bottom = false
+end
+
+--- Scroll back to the bottom.
+function Widget:ScrollToBottom()
+  self.at_bottom = true
+end
+
+Widget.ScrollDown = Widget.ScrollToBottom
+
+--- Load a Lua chunk bound to an environment on Lua 5.1 and later.
+-- @param path string: File path.
+-- @param env table: Chunk environment.
+-- @return function: Loaded chunk.
+local function load_chunk(path, env)
+  if setfenv then
+    return setfenv(assert(loadfile(path)), env)
+  end
+  return assert(loadfile(path, "t", env))
+end
+
+--- List the Lua files named in the TOC.
+-- @return table: File names in load order.
+local function toc_files()
+  local files = {}
+  for line in io.lines("Grovekeeper/Grovekeeper.toc") do
+    if line:match("%.lua$") then
+      files[#files + 1] = line
+    end
+  end
+  return files
+end
+
+--- Build the mock client API table.
+-- @param world table: Mock world.
+-- @return table: Global environment.
+local function build_env(world)
+  local env = {}
+  for _, name in ipairs(STD_GLOBALS) do
+    env[name] = _G[name]
+  end
+  env.unpack = unpack
+  env.SlashCmdList = {}
+  env.GameFontHighlightSmall = {}
+  env.DEFAULT_CHAT_FRAME = new_widget(world, "Chat", nil)
+  env.GameTooltip = new_widget(world, "Tooltip", nil)
+
+  env.time = function() return world.now end
+  env.date = function(format, stamp) return os.date("!" .. format, stamp or world.now) end
+  env.debugprofilestop = function()
+    world.clock = world.clock + world.clock_step
+    return world.clock
+  end
+  env.InCombatLockdown = function() return world.in_combat end
+  env.GetCurrentRegion = function() return world.region end
+  env.UnitExists = function(unit) return world.units[unit] ~= nil end
+  env.UnitFactionGroup = function(unit) return world.units[unit] or nil end
+
+  env.Enum = { GameRule = { HardcoreRuleset = 10, PvPRuleset = 213, RPRuleset = 214 } }
+  env.C_GameRules = { IsGameRuleActive = function(rule) return world.rules[rule] == true end }
+  env.C_Map = { GetBestMapForUnit = function() return world.map end }
+  env.C_Item = { GetItemNameByID = function(id) return world.item_names[id] end }
+  env.C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
+
+  env.C_Timer = {
+    After = function(_, callback)
+      world.after[#world.after + 1] = callback
+    end,
+    NewTimer = function(seconds, callback)
+      local timer = { seconds = seconds, callback = callback }
+      timer.Cancel = function(self)
+        self.cancelled = true
+      end
+      world.timer = timer
+      return timer
+    end,
+  }
+
+  env.C_AuctionHouse = {
+    ReplicateItems = function()
+      if world.replicate_error then
+        error(world.replicate_error)
+      end
+      world.requests = world.requests + 1
+    end,
+    GetNumReplicateItems = function() return #world.auctions end,
+    GetReplicateItemInfo = function(index)
+      local auction = world.auctions[index + 1]
+      return auction.name, 0, auction.count, 1, true, 1, "", 0, 0, auction.buyout, 0,
+        "Bidder", "Bidder Full", "Owner", "Owner Full", 0, auction.id, true
+    end,
+  }
+
+  env.CreateFrame = function(kind, name, parent)
+    local widget = new_widget(world, kind, parent)
+    if name then
+      env[name] = widget
+    end
+    return widget
+  end
+  env.PanelTemplates_TabResize = ignore
+  env.PanelTemplates_SelectTab = function(tab)
+    tab.selected = true
+    tab.enabled = false
+  end
+  env.PanelTemplates_DeselectTab = function(tab)
+    tab.selected = false
+    tab.enabled = true
+  end
+  env.hooksecurefunc = function(target, method, hook)
+    local original = target[method]
+    target[method] = function(...)
+      original(...)
+      hook(...)
+    end
+  end
+
+  return env
+end
+
+--- Add a mock AuctionHouseFrame with three bottom tabs.
+-- @param world table: Mock world.
+-- @return table: The AuctionHouseFrame mock.
+function test_helper.add_auction_frame(world)
+  local frame = new_widget(world, "Frame", nil)
+  frame.bottom = 100
+  frame.Tabs = {}
+  frame.mode_calls = 0
+  frame.SetDisplayMode = function(self)
+    self.mode_calls = self.mode_calls + 1
+  end
+  for i = 1, 3 do
+    frame.Tabs[i] = test_helper.add_tab(world, frame, 100 * i)
+  end
+  world.env.AuctionHouseFrame = frame
+  return frame
+end
+
+--- Add a bottom tab below the Auction House.
+-- @param world table: Mock world.
+-- @param parent table: Parent widget.
+-- @param right number: Right edge.
+-- @return table: The tab mock.
+function test_helper.add_tab(world, parent, right)
+  local tab = new_widget(world, "Button", parent)
+  tab.bottom = 72
+  tab.right = right
+  return tab
+end
+
+--- Create a mock world and load the addon in TOC order.
+-- @param saved table or nil: GrovekeeperDB contents present at load.
+-- @return table: Mock world with env and ns.
+function test_helper.load(saved)
+  local world = {
+    ns = {},
+    widgets = {},
+    after = {},
+    auctions = {},
+    item_names = {},
+    rules = {},
+    units = { player = "Horde", npc = "Horde" },
+    now = 1700000000,
+    clock = 0,
+    clock_step = 0,
+    region = 1,
+    map = 1454,
+    requests = 0,
+    in_combat = false,
+  }
+  world.env = build_env(world)
+  world.env.GrovekeeperDB = saved
+
+  world.known_globals = { GrovekeeperDB = true, SLASH_GROVEKEEPER1 = true }
+  for name in pairs(world.env) do
+    world.known_globals[name] = true
+  end
+  world.known_globals.AuctionHouseFrame = true
+
+  for _, file in ipairs(toc_files()) do
+    load_chunk("Grovekeeper/" .. file, world.env)("Grovekeeper", world.ns)
+  end
+  test_helper.fire(world, "ADDON_LOADED", "Grovekeeper")
+  return world
+end
+
+--- Deliver a game event to every registered widget.
+-- @param world table: Mock world.
+-- @param event string: Event name.
+-- @param arg any: Event argument.
+function test_helper.fire(world, event, arg)
+  for _, widget in ipairs(world.widgets) do
+    if widget.events[event] then
+      widget:fire("OnEvent", event, arg)
+    end
+  end
+end
+
+--- Run one frame for every visible OnUpdate handler.
+-- @param world table: Mock world.
+-- @param elapsed number or nil: Seconds since the last frame.
+function test_helper.frame(world, elapsed)
+  for _, widget in ipairs(world.widgets) do
+    if widget.shown and widget.scripts.OnUpdate then
+      widget:fire("OnUpdate", elapsed or 0)
+    end
+  end
+end
+
+--- Run frames until the scanner is idle.
+-- @param world table: Mock world.
+function test_helper.drain(world)
+  while world.ns.Scan.state ~= "idle" do
+    test_helper.frame(world)
+  end
+end
+
+--- Open the Auction House and run deferred callbacks.
+-- @param world table: Mock world.
+function test_helper.open(world)
+  test_helper.fire(world, "AUCTION_HOUSE_SHOW")
+  local pending = world.after
+  world.after = {}
+  for _, callback in ipairs(pending) do
+    callback()
+  end
+end
+
+--- Return the newest chat line.
+-- @param world table: Mock world.
+-- @return string: Last chat message.
+function test_helper.last_chat(world)
+  local messages = world.env.DEFAULT_CHAT_FRAME.messages
+  return messages[#messages]
+end
+
+--- Find the first widget whose text contains a substring.
+-- @param world table: Mock world.
+-- @param part string: Substring.
+-- @return table or nil: Matching widget.
+function test_helper.find_text(world, part)
+  for _, widget in ipairs(world.widgets) do
+    if widget.text and widget.text:find(part, 1, true) then
+      return widget
+    end
+  end
+  return nil
+end
+
+--- Find the first widget of a type.
+-- @param world table: Mock world.
+-- @param kind string: Widget type.
+-- @return table or nil: Matching widget.
+function test_helper.find_kind(world, kind)
+  for _, widget in ipairs(world.widgets) do
+    if widget.kind == kind then
+      return widget
+    end
+  end
+  return nil
+end
+
+--- List globals the addon created beyond the allowed ones.
+-- @param world table: Mock world.
+-- @return table: Unexpected global names.
+function test_helper.leaked_globals(world)
+  local leaked = {}
+  for name in pairs(world.env) do
+    if not world.known_globals[name] then
+      leaked[#leaked + 1] = name
+    end
+  end
+  return leaked
+end
+
+return test_helper

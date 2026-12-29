@@ -1,0 +1,40 @@
+name: release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check release settings
+        run: |
+          if [[ "${GITHUB_REF_NAME}" != "$(cat VERSION)" ]]; then
+            echo "release:: tag ${GITHUB_REF_NAME} does not match VERSION" >&2
+            exit 1
+          fi
+          if [[ -z "${CF_API_TOKEN}" || -z "${CF_PROJECT_ID}" ]]; then
+            echo "release:: set the CF_API_TOKEN secret and the CF_PROJECT_ID variable" >&2
+            exit 1
+          fi
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y bats lua5.1 lua-check zip unzip
+      - name: Run tests
+        run: make test
+      - name: Validate addon
+        run: ./bin/package.sh --health-check
+      - name: Package and upload to CurseForge
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -p ${{ vars.CF_PROJECT_ID }}
+          pandoc: "false"

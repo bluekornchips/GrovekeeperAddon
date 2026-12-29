@@ -1,0 +1,29 @@
+name: lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install lint tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua-check
+          wget -qO- https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
+            | tar -xJf - --strip-components=1 -C /tmp shellcheck-v0.11.0/shellcheck
+          wget -qO /tmp/shfmt https://github.com/mvdan/sh/releases/download/v3.11.0/shfmt_v3.11.0_linux_amd64
+          sudo install -m 0755 /tmp/shellcheck /tmp/shfmt /usr/local/bin/
+      - name: Run lint
+        run: make lint
