@@ -319,6 +319,110 @@ local function add_shopping_api(world, api)
   api.GetItemSearchResultInfo = function(key, i) return world.gear[key.itemID][i] end
 end
 
+--- Add the mailbox calls.
+-- @param world table: Mock world.
+-- @param env table: Global environment.
+local function add_mail_api(world, env)
+  env.ATTACHMENTS_MAX_RECEIVE = 16
+  env.ATTACHMENTS_MAX_SEND = 12
+  env.COD_PAYMENT = "COD Payment: %s"
+  for _, name in ipairs({ "SendMail", "TakeInboxMoney", "TakeInboxItem", "AutoLootMailItem" }) do
+    env[name] = ignore
+  end
+  env.GetInboxNumItems = function() return #world.inbox end
+  env.GetInboxHeaderInfo = function(index)
+    local mail = world.inbox[index]
+    return nil, nil, mail.sender, mail.subject, mail.money or 0, mail.cod or 0
+  end
+  env.GetInboxInvoiceInfo = function(index)
+    local invoice = world.inbox[index].invoice
+    if invoice then
+      return invoice.kind, invoice.name, "Counterparty", invoice.bid, 0, 0, invoice.cut, nil, nil, nil, invoice.count
+    end
+  end
+  env.GetInboxItem = function(index, slot)
+    local item = (world.inbox[index].items or {})[slot]
+    if item then
+      return "Item", item.id, 1, item.count
+    end
+  end
+  env.GetSendMailCOD = function() return world.outbox.cod end
+  env.GetSendMailItem = function(slot)
+    local item = world.outbox.items[slot]
+    if item then
+      return "Item", item.id, 1, item.count
+    end
+  end
+end
+
+--- Add the bag and merchant calls.
+-- @param world table: Mock world.
+-- @param env table: Global environment.
+local function add_merchant_api(world, env)
+  env.BuyMerchantItem = ignore
+  env.BuybackItem = ignore
+  env.C_Container = {
+    UseContainerItem = ignore,
+    GetContainerItemInfo = function(_, slot) return world.container[slot] end,
+  }
+  env.C_MerchantFrame = { GetItemInfo = function(index) return world.merchant[index] end }
+  env.GetMerchantItemLink = function(index) return world.merchant[index].link end
+  env.GetBuybackItemLink = function(index) return world.buyback[index].link end
+  env.GetBuybackItemInfo = function(index)
+    return "Item", 1, world.buyback[index].price, world.buyback[index].qty
+  end
+  env.C_Item.GetItemCount = function(id) return world.bags[id] or 0 end
+  env.C_Item.GetItemInfoInstant = function(link) return tonumber(link:match("item:(%d+)")) end
+  env.C_Item.GetItemInfo = function(link)
+    return "Item", link, 1, 1, 1, "", "", 20, "", 1, world.sell_prices[env.C_Item.GetItemInfoInstant(link)]
+  end
+end
+
+--- Add the player trade calls.
+-- @param world table: Mock world.
+-- @param env table: Global environment.
+local function add_trade_api(world, env)
+  env.LE_GAME_ERR_TRADE_COMPLETE = 226
+  for _, side in ipairs({ "Player", "Target" }) do
+    env["Get" .. side .. "TradeMoney"] = function() return world.trade[side].money end
+    env["GetTrade" .. side .. "ItemInfo"] = function(slot)
+      local item = world.trade[side].items[slot]
+      if item then
+        return "Item", 1, item.count
+      end
+    end
+    env["GetTrade" .. side .. "ItemLink"] = function(slot)
+      local item = world.trade[side].items[slot]
+      return item and "item:" .. item.id
+    end
+  end
+end
+
+--- Add the profession calls.
+-- @param world table: Mock world.
+-- @param env table: Global environment.
+local function add_profession_api(world, env)
+  env.C_TradeSkillUI = {
+    IsTradeSkillReady = function() return true end,
+    IsDataSourceChanging = function() return false end,
+    IsTradeSkillLinked = function() return world.skill_window == "linked" end,
+    IsTradeSkillGuild = function() return world.skill_window == "guild" end,
+    IsNPCCrafting = function() return world.skill_window == "npc" end,
+    GetBaseProfessionInfo = function() return { professionName = world.profession } end,
+    GetProfessionInfoByRecipeID = function(id) return { professionName = world.recipes[id].profession } end,
+    GetAllRecipeIDs = function()
+      local ids = {}
+      for id in pairs(world.recipes) do
+        ids[#ids + 1] = id
+      end
+      return ids
+    end,
+    GetRecipeInfo = function(id) return world.recipes[id] end,
+    GetRecipeSchematic = function(id) return world.recipes[id].schematic end,
+    GetRecipeItemLink = function(id) return world.recipes[id].link end,
+  }
+end
+
 --- Build the mock client API table.
 -- @param world table: Mock world.
 -- @return table: Global environment.
@@ -385,6 +489,10 @@ local function build_env(world)
     end,
   }
   add_shopping_api(world, env.C_AuctionHouse)
+  add_mail_api(world, env)
+  add_merchant_api(world, env)
+  add_trade_api(world, env)
+  add_profession_api(world, env)
 
   env.CreateFrame = function(kind, name, parent)
     local widget = new_widget(world, kind, parent)
@@ -403,6 +511,9 @@ local function build_env(world)
     tab.enabled = true
   end
   env.hooksecurefunc = function(target, method, hook)
+    if type(target) == "string" then
+      target, method, hook = env, target, method
+    end
     local original = target[method]
     target[method] = function(...)
       original(...)
@@ -453,6 +564,14 @@ function test_helper.load(saved)
     calls = {},
     commodities = {},
     gear = {},
+    inbox = {},
+    outbox = { cod = 0, items = {} },
+    bags = {},
+    container = {},
+    merchant = {},
+    buyback = {},
+    sell_prices = {},
+    recipes = {},
     money = 100000,
     rules = {},
     units = { player = "Horde", npc = "Horde" },
@@ -467,7 +586,7 @@ function test_helper.load(saved)
   world.env = build_env(world)
   world.env.GrovekeeperDB = saved
 
-  world.known_globals = { GrovekeeperDB = true, SLASH_GROVEKEEPER1 = true }
+  world.known_globals = { GrovekeeperCharacter = true, GrovekeeperDB = true, SLASH_GROVEKEEPER1 = true }
   for name in pairs(world.env) do
     world.known_globals[name] = true
   end
@@ -477,6 +596,7 @@ function test_helper.load(saved)
     load_chunk("Grovekeeper/" .. file, world.env)("Grovekeeper", world.ns)
   end
   test_helper.fire(world, "ADDON_LOADED", "Grovekeeper")
+  test_helper.fire(world, "PLAYER_LOGIN")
   return world
 end
 
@@ -511,15 +631,28 @@ function test_helper.drain(world)
   end
 end
 
---- Open the Auction House and run deferred callbacks.
+--- Run deferred callbacks.
 -- @param world table: Mock world.
-function test_helper.open(world)
-  test_helper.fire(world, "AUCTION_HOUSE_SHOW")
+function test_helper.run_after(world)
   local pending = world.after
   world.after = {}
   for _, callback in ipairs(pending) do
     callback()
   end
+end
+
+--- Open the Auction House and run deferred callbacks.
+-- @param world table: Mock world.
+function test_helper.open(world)
+  test_helper.fire(world, "AUCTION_HOUSE_SHOW")
+  test_helper.run_after(world)
+end
+
+--- Get the ledger rows saved for the current character.
+-- @param world table: Mock world.
+-- @return table: Saved transactions.
+function test_helper.transactions(world)
+  return world.ns.Character().transactions
 end
 
 --- Get the newest chat line.

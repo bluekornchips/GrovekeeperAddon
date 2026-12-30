@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Grovekeeper
-## Notes: Scans Auction House prices for the Grovekeeper viewer and buys from your shopping lists.
+## Notes: Saves market prices, trades and learned recipes for Grovekeeper and buys from shopping lists.
 ## Author: bluekornchips
 ## Version: 0.1.1
 ## Category-enUS: Auctions
@@ -8,10 +8,14 @@
 ## X-License: MIT
 ## IconTexture: Interface\Icons\Spell_Nature_Rejuvenation
 ## SavedVariables: GrovekeeperDB
+## SavedVariablesPerCharacter: GrovekeeperCharacter
 ## LoadSavedVariablesFirst: 1
 
 Codec.lua
 Market.lua
+Ledger.lua
+Professions.lua
+Trades.lua
 Scanner.lua
 Shopping.lua
 UI.lua

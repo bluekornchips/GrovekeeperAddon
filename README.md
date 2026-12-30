@@ -5,8 +5,8 @@ Grovekeeper is a World of Warcraft: Forever addon that scans the Auction House a
 ## Getting started
 
 1. Open the Grovekeeper tab at the Auction House and click Sync AH.
-2. Once the scan's done, type `/reload` or log out so the game writes it to disk.
-3. In the viewer, go to Settings and import your `_forever_/WTF/Account` folder.
+2. Collect auction mail and open each profession on the characters you play.
+3. Type `/reload` or log out. In the viewer, open Settings > Choose Lua files and select the account-level `SavedVariables/Grovekeeper.lua`.
 
 ## Shopping lists
 
@@ -24,6 +24,12 @@ Each scan saves the lowest buyout, the market price, how many units and auctions
 
 Prices are split by region, ruleset, and faction, with Blackwater auction houses tracked separately. If another addon does a full scan and your last one was more than 10 minutes ago, Grovekeeper saves those results too.
 
+The ledger starts when the addon is active. Auction purchases and sales are recorded when you collect the mail, even if you used another addon to shop. Sale totals exclude returned deposits and list the auction cut separately. The ledger also tracks vendor purchases, sales and buybacks, completed trades for gold, and COD payments that match a single parcel. Mixed-item trades and ambiguous COD payments are skipped.
+
+Opening a profession saves learned recipes, required materials and yields. Characters have numbered labels. The account file contains the records for all characters. The character file only stores the label and its generation.
+
+The ledger stops at 20,000 trades. After that, new entries are dropped, with one warning per session. Back up the account file before clearing it. Account sync replaces the saved Grovekeeper records, including trades and recipes.
+
 ## Commands
 
 | Command | What it does |
@@ -34,11 +40,11 @@ Prices are split by region, ruleset, and faction, with Blackwater auction houses
 
 ## Privacy
 
-Everything stays on your computer. The addon doesn't connect to the internet, send chat or addon messages, or save anyone's name. It never sells anything and only buys what you confirm.
+The addon saves everything on your computer. It doesn't connect to the internet, send chat or addon messages, or save anyone's name. It never sells anything and only buys what you confirm.
 
 ## Saved data
 
-Scans are stored in `GrovekeeperDB` at `<World of Warcraft>/_forever_/WTF/Account/<account>/SavedVariables/Grovekeeper.lua`. Item prices and history live under `realms`, keyed by market. The rest holds scan times, recent scans in `scanHistory`, status messages in `scanLog`, and your current list in `shoppingList`.
+Scans are stored in `GrovekeeperDB` at `<World of Warcraft>/_forever_/WTF/Account/<account>/SavedVariables/Grovekeeper.lua`. Item prices, history, and each character's trades and recipes live under `realms`, keyed by market. The rest holds scan times, ledger and character counters, recent scans in `scanHistory`, status messages in `scanLog`, and your current list in `shoppingList`.
 
 To wipe it, run `/grovekeeper clear` and reload, or close the game and delete that file along with its `.bak` copy.
 

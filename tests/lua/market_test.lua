@@ -43,12 +43,38 @@ test("loading keeps saved data and resetting clears it", function()
   equal(world.env.GrovekeeperDB.lastFullScan, 0)
 end)
 
-test("realm records are created once and counted", function()
-  local ns = test_helper.load().ns
+test("realm records are created once and counted after a scan", function()
+  local world = test_helper.load()
+  local ns = world.ns
   local realm = ns.EnsureRealm("US PvP - Horde")
   equal(realm, { items = {}, lastScan = 0, lastItems = 0, lastAuctions = 0 })
   equal(ns.EnsureRealm("US PvP - Horde") == realm, true)
+  ns.Character()
+  equal(ns.CountMarkets(), 0)
+  realm.lastScan = world.now
   equal(ns.CountMarkets(), 1)
+end)
+
+test("characters keep numbered labels until a reset", function()
+  local world = test_helper.load()
+  local env, ns = world.env, world.ns
+  local first = ns.Character()
+  local first_label = env.GrovekeeperCharacter
+  equal(first_label.label, "Character 1")
+
+  env.GrovekeeperCharacter = nil
+  equal(ns.Character() == first, false)
+  local second_label = env.GrovekeeperCharacter
+  equal(second_label.label, "Character 2")
+
+  env.GrovekeeperCharacter = first_label
+  equal(ns.Character() == first, true)
+
+  env.GrovekeeperCharacter = second_label
+  ns.ResetDB()
+  world.now = world.now + 1
+  ns.Character()
+  equal(env.GrovekeeperCharacter.label, "Character 1")
 end)
 
 test("last sync label shows never or time elapsed", function()

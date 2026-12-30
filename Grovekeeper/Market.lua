@@ -44,14 +44,20 @@ local function is_neutral_ah()
   return NEUTRAL_MAPS[C_Map.GetBestMapForUnit("player")] == true
 end
 
---- Resolve the market key for the open Auction House.
--- @return string: Market key such as "US PvP - Horde" or "EU Normal - Blackwater".
-function ns.ResolveMarketKey()
+--- Build a market key for the current region and ruleset.
+-- @param faction string: Auction House or player faction.
+-- @return string: Region, ruleset and faction.
+local function market_key_for(faction)
   local region = REGIONS[GetCurrentRegion()]
   local ruleset = resolve_ruleset()
   local prefix = region and region .. " " .. ruleset or ruleset
-  local faction = is_neutral_ah() and "Blackwater" or UnitFactionGroup("player") or "Neutral"
   return prefix .. " - " .. faction
+end
+
+--- Resolve the market key for the open Auction House.
+-- @return string: Market key such as "US PvP - Horde" or "EU Normal - Blackwater".
+function ns.ResolveMarketKey()
+  return market_key_for(is_neutral_ah() and "Blackwater" or UnitFactionGroup("player") or "Neutral")
 end
 
 --- Replace GrovekeeperDB with an empty database.
@@ -83,12 +89,30 @@ function ns.EnsureRealm(market_key)
   return realm
 end
 
---- Count the markets stored in GrovekeeperDB.
--- @return number: Number of realm records.
+--- Allocate a local number per character and keep personal records in the player's faction.
+-- @return table: Saved ledger and professions for the current character.
+function ns.Character()
+  local db = GrovekeeperDB
+  db.generation = db.generation or time()
+  if not GrovekeeperCharacter or GrovekeeperCharacter.generation ~= db.generation then
+    db.lastCharacter = (db.lastCharacter or 0) + 1
+    GrovekeeperCharacter = { generation = db.generation, label = "Character " .. db.lastCharacter }
+  end
+  local realm = ns.EnsureRealm(market_key_for(UnitFactionGroup("player") or "Neutral"))
+  realm.characters = realm.characters or {}
+  local label = GrovekeeperCharacter.label
+  realm.characters[label] = realm.characters[label] or { transactions = {}, professions = {} }
+  return realm.characters[label]
+end
+
+--- Count the scanned markets in GrovekeeperDB.
+-- @return number: Number of realm records with a saved scan.
 function ns.CountMarkets()
   local count = 0
-  for _ in pairs(GrovekeeperDB.realms) do
-    count = count + 1
+  for _, realm in pairs(GrovekeeperDB.realms) do
+    if realm.lastScan > 0 then
+      count = count + 1
+    end
   end
   return count
 end

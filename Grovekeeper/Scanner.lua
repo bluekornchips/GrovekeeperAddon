@@ -271,11 +271,11 @@ function ns.CloseMarket()
   end
 end
 
---- Stop any active job and erase all saved data.
+--- Stop any active job and reset GrovekeeperDB.
 function ns.ClearData()
   ns.StopShopping()
   ns.ResetDB()
   stop_job()
   ns.ClearLog()
-  ns.Print("Cleared all saved data.")
+  ns.Print("Cleared scans, trades, recipes and your shopping list.")
 end

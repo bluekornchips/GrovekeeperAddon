@@ -48,6 +48,11 @@ for event, handler in pairs(ns.ShoppingEvents) do
   handlers[event] = handler
 end
 
+for event, handler in pairs(ns.PersonalEvents) do
+  handlers[event] = handler
+  event_frame:RegisterEvent(event)
+end
+
 --- Dispatch a registered game event to its handler.
 -- @param _ table: Event frame.
 -- @param event string: Event name.

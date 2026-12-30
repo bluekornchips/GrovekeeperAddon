@@ -176,6 +176,7 @@ test("clearing data stops an active scan", function()
   equal(world.ns.Scan.state, "idle")
   equal(world.env.GrovekeeperDB.lastScanRequest, 0)
   equal(#world.env.GrovekeeperDB.scanLog, 1)
+  contains(test_helper.last_chat(world), "Cleared scans, trades, recipes and your shopping list.")
 end)
 
 test_helper.finish()
