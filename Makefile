@@ -11,7 +11,7 @@ endef
 
 .DEFAULT_GOAL := ci
 
-.PHONY: format lint test-shell test-lua test package install clean ci
+.PHONY: format lint test-shell test-lua test package install release clean ci
 
 format:
 	$(call require,shfmt)
@@ -40,6 +40,9 @@ package:
 
 install:
 	@./bin/install.sh
+
+release:
+	@./bin/release.sh
 
 clean:
 	@rm -rf ./dist

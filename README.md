@@ -64,7 +64,7 @@ You can put `WOW_DIR` in `.env.local` instead of passing it each time. Run `bin/
 
 You'll need Bash, `zip` and `unzip` or `bsdtar`, LuaJIT or Lua 5.1+, `bats`, `shfmt`, `shellcheck`, and `luacheck`.
 
-For a release, bump both `VERSION` and the version in `Grovekeeper/Grovekeeper.toc`, then push a matching tag like `v0.1.0`. That attaches `Grovekeeper.zip` to the GitHub release.
+For a release, bump `VERSION` on `main` and run `make release`. It copies the version to the TOC, runs `make ci`, then commits, tags, and pushes to the `tk` remote. The tag starts the workflow that attaches `Grovekeeper.zip` to the GitHub release.
 
 ## License
 

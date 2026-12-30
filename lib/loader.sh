@@ -6,6 +6,7 @@ GROVEKEEPER_LIB_MANIFEST=(
 	"validate.sh"
 	"archive.sh"
 	"install-addon.sh"
+	"release.sh"
 )
 
 # Source a shell module that must exist

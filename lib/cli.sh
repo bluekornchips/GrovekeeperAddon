@@ -45,6 +45,29 @@ EOF
 	return 0
 }
 
+# Display usage for bin/release.sh
+#
+# Outputs:
+# - Usage text to stdout
+#
+# Returns:
+# - 0 always
+usage_release() {
+	cat <<EOF
+Usage: release.sh [OPTION]
+
+Release the version in VERSION: set the TOC version, run make ci, then commit, tag, and push to ${RELEASE_REMOTE}.
+Requires main with no changes outside VERSION and the TOC.
+
+Options:
+  -h, --help      Show this help
+  -v, --version   Show version information
+  --health-check  Validate the addon without releasing
+EOF
+
+	return 0
+}
+
 # Parse options and handle the help, version, and health-check modes
 #
 # Inputs:
