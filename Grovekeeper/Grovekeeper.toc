@@ -2,7 +2,7 @@
 ## Title: Grovekeeper
 ## Notes: Scans Auction House prices for the Grovekeeper viewer and buys from your shopping lists.
 ## Author: bluekornchips
-## Version: 0.1.0
+## Version: 0.1.1
 ## Category-enUS: Auctions
 ## X-Category: Auction & Economy
 ## X-License: MIT
