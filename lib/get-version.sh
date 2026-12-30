@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Read the release version from the VERSION file
+# Read the release version from the addon TOC
 #
 # Inputs:
 # - $1 repository root
@@ -12,19 +12,19 @@
 # - Writes to stderr when the version is missing or malformed
 #
 # Returns:
-# - 0 when VERSION holds a MAJOR.MINOR.PATCH version
+# - 0 when the TOC holds a MAJOR.MINOR.PATCH version
 # - 1 otherwise
 get_version() {
-	local version_path="${1}/VERSION"
-	if [[ ! -f "${version_path}" ]]; then
-		echo "get_version:: missing ${version_path}" >&2
+	local toc_file="${1}/Grovekeeper/Grovekeeper.toc"
+	if [[ ! -f "${toc_file}" ]]; then
+		echo "get_version:: missing ${toc_file}" >&2
 		return 1
 	fi
 
 	local version
-	version="$(tr -d '\r\n' <"${version_path}")"
+	version="$(tr -d '\r' <"${toc_file}" | sed -n 's/^## Version:[[:space:]]*//p')"
 	if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-		echo "get_version:: invalid version '${version}' in ${version_path}" >&2
+		echo "get_version:: invalid version '${version}' in ${toc_file}" >&2
 		return 1
 	fi
 

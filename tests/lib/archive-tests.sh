@@ -13,34 +13,34 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 }
 
 @test "build_archive:: fails without an archiver" {
-	run with_mock_path build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" VERSION
+	run with_mock_path build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" .luacheckrc
 	((status == 1))
 	assert_output "build_archive:: missing zip or bsdtar"
 }
 
 @test "verify_archive:: accepts matching entries" {
-	build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" VERSION .pkgmeta
+	build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" .luacheckrc .pkgmeta
 
-	run verify_archive "${BATS_TEST_TMPDIR}/a.zip" .pkgmeta VERSION
+	run verify_archive "${BATS_TEST_TMPDIR}/a.zip" .pkgmeta .luacheckrc
 	((status == 0))
 }
 
 @test "verify_archive:: rejects a missing entry" {
-	build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" VERSION
+	build_archive "${BATS_TEST_TMPDIR}/a.zip" "${FIXTURE}" .luacheckrc
 
-	run verify_archive "${BATS_TEST_TMPDIR}/a.zip" VERSION Grovekeeper/Codec.lua
+	run verify_archive "${BATS_TEST_TMPDIR}/a.zip" .luacheckrc Grovekeeper/Codec.lua
 	((status == 1))
 	assert_output "verify_archive:: unexpected contents"
 }
 
 @test "verify_archive:: fails without a listing tool" {
-	run with_mock_path verify_archive "${BATS_TEST_TMPDIR}/a.zip" VERSION
+	run with_mock_path verify_archive "${BATS_TEST_TMPDIR}/a.zip" .luacheckrc
 	((status == 1))
 	assert_output "verify_archive:: missing unzip or bsdtar"
 }
 
 @test "package_addon:: publishes both archives and leaves no temp files" {
-	echo '9.8.7' >"${FIXTURE}/VERSION"
+	sed -i.bak 's/^## Version:.*/## Version: 9.8.7/' "${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 	echo 'stray' >"${FIXTURE}/Grovekeeper/stray.txt"
 
 	run package_addon "${FIXTURE}"

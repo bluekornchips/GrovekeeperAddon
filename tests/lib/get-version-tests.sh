@@ -4,15 +4,15 @@
 source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 
 @test "get_version:: strips line endings" {
-	printf '1.2.3\r\n' >"${FIXTURE}/VERSION"
+	printf '## Version: 1.2.3\r\n' >"${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run get_version "${FIXTURE}"
 	((status == 0))
 	[[ "${output}" == "1.2.3" ]]
 }
 
-@test "get_version:: fails when VERSION is missing" {
-	rm "${FIXTURE}/VERSION"
+@test "get_version:: fails when the TOC is missing" {
+	rm "${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run get_version "${FIXTURE}"
 	((status == 1))
@@ -20,7 +20,7 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 }
 
 @test "get_version:: rejects a malformed version" {
-	echo '../x' >"${FIXTURE}/VERSION"
+	echo '## Version: ../x' >"${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run get_version "${FIXTURE}"
 	((status == 1))
@@ -42,7 +42,7 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 }
 
 @test "print_version:: falls back to an unknown commit" {
-	echo '2.0.0' >"${FIXTURE}/VERSION"
+	echo '## Version: 2.0.0' >"${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run print_version "${FIXTURE}"
 	((status == 0))

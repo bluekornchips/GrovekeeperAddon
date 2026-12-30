@@ -11,6 +11,5 @@ ignore:
   - tests
   - dist
   - Makefile
-  - VERSION
   - README.md
   - LICENSE

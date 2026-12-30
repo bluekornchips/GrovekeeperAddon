@@ -14,7 +14,7 @@ setup() {
 	FIXTURE="${BATS_TEST_TMPDIR}/repo"
 	MOCK_BIN="${BATS_TEST_TMPDIR}/mock-bin"
 	mkdir -p "${FIXTURE}" "${MOCK_BIN}" || return 1
-	(cd "${repo_root}" && cp -R Grovekeeper bin lib VERSION .pkgmeta .luacheckrc "${FIXTURE}/") || return 1
+	(cd "${repo_root}" && cp -R Grovekeeper bin lib .pkgmeta .luacheckrc "${FIXTURE}/") || return 1
 
 	mock_command luacheck 0
 	PATH="${MOCK_BIN}:${PATH}"

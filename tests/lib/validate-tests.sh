@@ -32,12 +32,12 @@ source "${BATS_TEST_DIRNAME}/../test-helper.sh"
 	assert_output "Interface must be"
 }
 
-@test "validate_toc:: rejects a version mismatch" {
-	echo '9.9.9' >"${FIXTURE}/VERSION"
+@test "validate_toc:: rejects a malformed version" {
+	sed -i.bak 's/^## Version:.*/## Version: 9.9/' "${FIXTURE}/Grovekeeper/Grovekeeper.toc"
 
 	run validate_toc "${FIXTURE}"
 	((status == 1))
-	assert_output "does not match VERSION 9.9.9"
+	assert_output "invalid version '9.9'"
 }
 
 @test "validate_toc:: rejects a missing loaded file" {

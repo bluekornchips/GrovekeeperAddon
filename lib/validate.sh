@@ -62,14 +62,7 @@ validate_toc() {
 		return 1
 	fi
 
-	local version
-	version="$(get_version "${root_dir}")" || return 1
-	local toc_version
-	toc_version="$(tr -d '\r' <"${toc_file}" | sed -n 's/^## Version:[[:space:]]*//p')"
-	if [[ "${toc_version}" != "${version}" ]]; then
-		echo "validate_toc:: TOC Version does not match VERSION ${version}" >&2
-		return 1
-	fi
+	get_version "${root_dir}" >/dev/null || return 1
 
 	local file
 	while IFS= read -r file; do

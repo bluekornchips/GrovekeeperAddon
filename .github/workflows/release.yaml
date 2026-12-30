@@ -19,8 +19,8 @@ jobs:
           fetch-depth: 0
       - name: Check release tag
         run: |
-          if [[ "${GITHUB_REF_NAME}" != "v$(cat VERSION)" ]]; then
-            echo "release:: tag ${GITHUB_REF_NAME} does not match VERSION" >&2
+          if ! grep -Fxq "## Version: ${GITHUB_REF_NAME#v}" Grovekeeper/Grovekeeper.toc; then
+            echo "release:: tag ${GITHUB_REF_NAME} does not match the TOC version" >&2
             exit 1
           fi
       - name: Install dependencies

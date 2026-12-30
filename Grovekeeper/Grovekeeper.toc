@@ -2,7 +2,7 @@
 ## Title: Grovekeeper
 ## Notes: Saves market prices, trades and learned recipes for Grovekeeper and buys from shopping lists.
 ## Author: bluekornchips
-## Version: 0.1.2
+## Version: 0.1.3
 ## Category-enUS: Auctions
 ## X-Category: Auction & Economy
 ## X-License: MIT
