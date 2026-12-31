@@ -66,7 +66,7 @@ test("panel follows a scan from click to cooldown", function()
   equal(find_text(world, "No scans recorded yet.").shown, true)
 
   button:fire("OnClick")
-  equal(button.text, "Starting")
+  equal(button.text, "Waiting")
   equal(button.enabled, false)
   test_helper.fire(world, "REPLICATE_ITEM_LIST_UPDATE")
   equal(button.text, "Scanning")

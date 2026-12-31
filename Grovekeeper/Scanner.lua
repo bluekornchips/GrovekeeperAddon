@@ -1,22 +1,24 @@
 local _, ns = ...
 
-local WAIT_TIMEOUT_SECONDS = 180
+local WAIT_TICK_SECONDS = 15
 local PASSIVE_GUARD_SECONDS = 600
 local SLICE_MS = 4
 local COMBAT_SLICE_MS = 3
 local READ_CLOCK_STRIDE = 200
 
 ns.CooldownSeconds = 900
+ns.WaitSeconds = 60
 ns.Scan = {
   state = "idle",
   market = nil,
+  requested = 0,
   index = 0,
   total = 0,
 }
 
 local scan = ns.Scan
 local job = nil
-local timeout = nil
+local wait_ticker = nil
 local worker_frame = CreateFrame("Frame")
 worker_frame:Hide()
 
@@ -39,9 +41,9 @@ end
 
 --- Stop the active job and return the scanner to idle.
 local function stop_job()
-  if timeout then
-    timeout:Cancel()
-    timeout = nil
+  if wait_ticker then
+    wait_ticker:Cancel()
+    wait_ticker = nil
   end
   job = nil
   worker_frame:Hide()
@@ -104,6 +106,11 @@ local function step_read()
   end
 
   if scan.index < scan.total then
+    local quarter = math.floor(scan.index / scan.total * 4)
+    if quarter > job.quarter then
+      job.quarter = quarter
+      ns.Print(string.format("Read %d%% of %d auctions.", quarter * 25, scan.total))
+    end
     ns.UpdateUI()
     return
   end
@@ -191,6 +198,8 @@ local function new_job()
     market = scan.market,
     started_ms = debugprofilestop(),
     now = 0,
+    waited = 0,
+    quarter = 0,
     acc = {},
     ids = {},
     staged = {},
@@ -198,11 +207,23 @@ local function new_job()
   }
 end
 
---- Give up waiting for an Auction House response.
-local function on_timeout()
-  timeout = nil
+--- Log the wait for an Auction House response and give up after ns.WaitSeconds.
+local function on_wait_tick()
+  job.waited = job.waited + WAIT_TICK_SECONDS
+  if job.waited < ns.WaitSeconds then
+    ns.Print(string.format("Still waiting for the Auction House: %ds of %ds.", job.waited, ns.WaitSeconds))
+    return
+  end
+
   finish_job("timeout", 0, 0)
-  ns.Print("The Auction House is taking too long. Keep it open and the results will still be saved if they show up.")
+  ns.Print(string.format(
+    "The Auction House did not answer within %ds. Another addon may have used the shared full scan.",
+    ns.WaitSeconds
+  ))
+  ns.Print(string.format(
+    "Next full sync available in %s. Keep the Auction House open and late results will still be saved.",
+    ns.FormatDuration(ns.CooldownLeft())
+  ))
 end
 
 --- Request a full Auction House scan when one is open and off cooldown.
@@ -223,6 +244,7 @@ function ns.StartScan()
   end
 
   job = new_job()
+  scan.requested = time()
   set_state("waiting", 0)
   ns.Print("Starting Auction House scan.")
 
@@ -233,8 +255,8 @@ function ns.StartScan()
     return false
   end
 
-  GrovekeeperDB.lastScanRequest = time()
-  timeout = C_Timer.NewTimer(WAIT_TIMEOUT_SECONDS, on_timeout)
+  GrovekeeperDB.lastScanRequest = scan.requested
+  wait_ticker = C_Timer.NewTicker(WAIT_TICK_SECONDS, on_wait_tick)
   return true
 end
 
@@ -249,8 +271,8 @@ function ns.CaptureReplicateList()
   end
 
   if job then
-    timeout:Cancel()
-    timeout = nil
+    wait_ticker:Cancel()
+    wait_ticker = nil
   elseif time() - GrovekeeperDB.lastFullScan > PASSIVE_GUARD_SECONDS then
     job = new_job()
   else
@@ -268,6 +290,7 @@ function ns.CloseMarket()
   scan.market = nil
   if scan.state == "waiting" or scan.state == "reading" then
     finish_job("cancelled", 0, 0)
+    ns.Print("Scan cancelled because the Auction House closed.")
   end
 end
 

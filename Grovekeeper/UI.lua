@@ -14,7 +14,7 @@ local INSET_BACKDROP = {
 }
 
 local BUSY_LABELS = {
-  waiting = "Starting",
+  waiting = "Waiting",
   reading = "Scanning",
   saving = "Saving",
 }
@@ -81,7 +81,9 @@ end
 local function scan_progress()
   local scan = ns.Scan
   if scan.state == "waiting" then
-    return "Waiting for Auction House response", 0.2, PROGRESS_COLORS.waiting
+    local waited = math.min(time() - scan.requested, ns.WaitSeconds)
+    local text = string.format("Waiting for Auction House: %ds / %ds", waited, ns.WaitSeconds)
+    return text, waited / ns.WaitSeconds, PROGRESS_COLORS.waiting
   end
 
   if scan.state ~= "idle" then

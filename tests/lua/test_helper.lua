@@ -473,6 +473,7 @@ local function build_env(world)
       return timer
     end,
   }
+  env.C_Timer.NewTicker = env.C_Timer.NewTimer
 
   env.C_AuctionHouse = {
     ReplicateItems = function()
